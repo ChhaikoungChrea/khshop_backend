@@ -257,6 +257,11 @@ Route::prefix('v1')->group(function(){
         });
     });
 
+    // *** Public Store Settings (shipping/tax shown in the cart Order Summary)
+    Route::controller(SystemSettingController::class)->prefix('settings')->group(function () {
+        Route::get('/', 'publicSettings');
+    });
+
     // *** Admin Settings
     Route::middleware('auth:sanctum')->group(function () {
         Route::controller(SystemSettingController::class)->middleware('role:admin,superAdmin')->prefix('admin/settings')->group(function(){

@@ -16,6 +16,7 @@ class Order extends Model
         'discount_amount',
         'tax_amount',
         'net_amount',
+        'shipping_amount',
         'shipping_address',
         'receiver_phone',
         'status',
@@ -29,6 +30,7 @@ class Order extends Model
         'discount_amount' => 'decimal:2',
         'tax_amount' => 'decimal:2',
         'net_amount' => 'decimal:2',
+        'shipping_amount' => 'decimal:2',
     ];
 
     /**

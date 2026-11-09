@@ -6,6 +6,7 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product_variant;
+use App\Models\Setting;
 use App\Notifications\NewOrderNotification;
 use App\Services\NotificationDispatcher;
 use Illuminate\Http\Request;
@@ -150,33 +151,43 @@ public function index(Request $request)
 
 
                 /*
-                |--------------------------------------------------------------------------
-                | 3. Financial calculation
-                |--------------------------------------------------------------------------
-                */
+                 |--------------------------------------------------------------------------
+                 | 3. Financial calculation (single source of truth: Settings)
+                 |--------------------------------------------------------------------------
+                 */
 
                 $discountAmount = 0;
 
-                $taxAmount = 0;
+                $shippingFee   = (float) Setting::get('shipping_fee', 0);
+                $freeThreshold = (float) Setting::get('free_shipping_threshold', 0);
+                $taxRate       = (float) Setting::get('tax_rate', 0);
+
+                // Same rule as the cart Order Summary: free when subtotal >= threshold.
+                // Pickup never ships (shipping is always $0).
+                $shippingAmount = ($orderType === 'pickup')
+                    ? 0
+                    : ($totalAmount >= $freeThreshold ? 0 : $shippingFee);
+                $taxAmount = ($totalAmount - $discountAmount) * $taxRate / 100;
 
                 $netAmount =
                     $totalAmount
                     - $discountAmount
+                    + $shippingAmount
                     + $taxAmount;
 
-
                 /*
-                |--------------------------------------------------------------------------
-                | 4. Create Order
-                |--------------------------------------------------------------------------
-                */
+                 |--------------------------------------------------------------------------
+                 | 4. Create Order
+                 |--------------------------------------------------------------------------
+                 */
 
                 $order = Order::create([
                     'user_id'          => $user->id,
                     'total_amount'     => $totalAmount,
-                    'discount_amount' => $discountAmount,
-                    'tax_amount'      => $taxAmount,
-                    'net_amount'      => $netAmount,
+                    'discount_amount'  => $discountAmount,
+                    'tax_amount'       => $taxAmount,
+                    'shipping_amount'  => $shippingAmount,
+                    'net_amount'       => $netAmount,
 
                     // Snapshot shipping information (empty for pickup)
                     'shipping_address' => $shippingAddress,

@@ -305,15 +305,23 @@ class SaleReportController extends Controller
 
     private function buildProductReportSummary(Carbon $start, Carbon $end): array
     {
+        // Revenue = SUM(orders.net_amount), the authoritative definition
+        // used by Profit & Loss / Sale Report. Aggregate from orders
+        // directly so net_amount is NOT multiplied by items per order.
+        $orderStats = Order::query()
+            ->where('status', '!=', 'cancelled')
+            ->where('created_at', '>=', $start)
+            ->where('created_at', '<=', $end)
+            ->selectRaw('COALESCE(SUM(net_amount), 0) as total_revenue')
+            ->first();
+
+        // Units sold still come from order_items (qty is per line item).
         $totals = OrderItem::query()
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
             ->where('orders.status', '!=', 'cancelled')
             ->where('orders.created_at', '>=', $start)
             ->where('orders.created_at', '<=', $end)
-            ->selectRaw('
-                COALESCE(SUM(order_items.qty), 0) as total_units,
-                COALESCE(SUM(order_items.sub_total), 0) as total_revenue
-            ')
+            ->selectRaw('COALESCE(SUM(order_items.qty), 0) as total_units')
             ->first();
 
         $topCategory = OrderItem::query()
@@ -334,7 +342,7 @@ class SaleReportController extends Controller
 
         return [
             'total_units_sold' => (int) ($totals->total_units ?? 0),
-            'total_revenue' => round((float) ($totals->total_revenue ?? 0), 2),
+            'total_revenue' => round((float) ($orderStats->total_revenue ?? 0), 2),
             'top_category' => $topCategory
                 ? [
                     'name' => $topCategory->category_name,

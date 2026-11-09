@@ -35,6 +35,19 @@ class SystemSettingController extends Controller
     ];
 
     /**
+     * GET /api/v1/settings — public, read-only checkout display settings.
+     * Whitelisted keys only (shipping/tax used by the customer cart summary).
+     */
+    public function publicSettings()
+    {
+        return $this->successResponse([
+            'shipping_fee'            => Setting::get('shipping_fee', 0),
+            'free_shipping_threshold' => Setting::get('free_shipping_threshold', 0),
+            'tax_rate'                => Setting::get('tax_rate', 0),
+        ], 'Settings retrieved successfully');
+    }
+
+    /**
      * GET /api/v1/admin/settings
      */
     public function index()
