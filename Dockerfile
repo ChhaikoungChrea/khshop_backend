@@ -34,11 +34,9 @@ RUN composer install \
     --prefer-dist \
     --optimize-autoloader
 
-# Copy Nginx site config (remove default site to avoid port/conf conflicts)
 RUN rm -f /etc/nginx/sites-enabled/default /etc/nginx/conf.d/default.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Allow www-data to run nginx and write to Laravel + Nginx runtime folders
 RUN chmod +x ./start.sh \
     && chown -R www-data:www-data \
        /var/www/storage \
