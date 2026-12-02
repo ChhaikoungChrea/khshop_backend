@@ -6,7 +6,6 @@ on:
       - main
       - develop
       - 'feature/**'
-
   pull_request:
     branches:
       - main
@@ -42,11 +41,9 @@ jobs:
       DB_URL: ''
 
     steps:
-      # 1. Checkout Source Code
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      # 2. Setup PHP
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -54,37 +51,29 @@ jobs:
           extensions: mbstring, xml, pgsql, pdo_pgsql, zip
           coverage: none
 
-      # 3. Check PHP Version
       - name: Check PHP Version
         run: php -v
 
-      # 4. Check Composer Version
       - name: Check Composer Version
         run: composer --version
 
-      # 5. Install Composer Dependencies
       - name: Install Dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
-      # 6. Prepare Laravel Environment
       - name: Prepare Laravel Environment
         run: |
           cp .env.example .env
           php artisan key:generate
 
-      # 7. Run Database Migrations
       - name: Run Database Migrations
         run: php artisan migrate --force
 
-      # 8. PHP Syntax Check
       - name: PHP Syntax Check
         run: |
           find app routes database tests -type f -name "*.php" -print0 | xargs -0 -n1 php -l
 
-      # 9. Run Laravel Tests
       - name: Run Laravel Tests
         run: php artisan test
 
-      # 10. Docker Build Check
       - name: Build Docker Image
         run: docker build -t cinema-backend-ci .
