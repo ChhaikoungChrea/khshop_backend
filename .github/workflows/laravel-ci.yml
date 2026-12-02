@@ -1,0 +1,38 @@
+name: Laravel CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'feature/**'
+
+  pull_request:
+    branches:
+      - main
+      - develop
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout Source Code
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # 2. Setup PHP
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, xml, pgsql, pdo_pgsql, zip
+          coverage: none
+
+      # 3. Check PHP Version
+      - name: Check PHP Version
+        run: php -v
+
+      # 4. Check Composer Version
+      - name: Check Composer Version
+        run: composer --version
