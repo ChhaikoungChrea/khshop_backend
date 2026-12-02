@@ -36,3 +36,6 @@ jobs:
       # 4. Check Composer Version
       - name: Check Composer Version
         run: composer --version
+ # 5. Install Composer Dependencies
+      - name: Install Dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
