@@ -16,6 +16,31 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: cinema_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cinema_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: cinema_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: password
+      DB_URL: ''
+
     steps:
       # 1. Checkout Source Code
       - name: Checkout Code
@@ -36,6 +61,30 @@ jobs:
       # 4. Check Composer Version
       - name: Check Composer Version
         run: composer --version
- # 5. Install Composer Dependencies
+
+      # 5. Install Composer Dependencies
       - name: Install Dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
+
+      # 6. Prepare Laravel Environment
+      - name: Prepare Laravel Environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      # 7. Run Database Migrations
+      - name: Run Database Migrations
+        run: php artisan migrate --force
+
+      # 8. PHP Syntax Check
+      - name: PHP Syntax Check
+        run: |
+          find app routes database tests -type f -name "*.php" -print0 | xargs -0 -n1 php -l
+
+      # 9. Run Laravel Tests
+      - name: Run Laravel Tests
+        run: php artisan test
+
+      # 10. Docker Build Check
+      - name: Build Docker Image
+        run: docker build -t cinema-backend-ci .
